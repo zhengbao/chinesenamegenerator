@@ -25,4 +25,4 @@ logs
 
 # Cloudflare / Wrangler local state
 .wrangler
-.dev.vars
+.dev.vars*

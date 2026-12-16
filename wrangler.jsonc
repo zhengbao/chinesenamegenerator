@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chinesenamegenerator",
+  // Do not set main or assets. Nitro writes those into .output/server/wrangler.json.
+  // Do not add nodejs_compat: this date already enables it, and the flag is rejected.
+  "compatibility_date": "2026-12-16",
+  "compatibility_flags": ["no_nodejs_compat_v2"],
+  "observability": {
+    "enabled": true
+  }
+}
