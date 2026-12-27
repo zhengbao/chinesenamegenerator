@@ -7,5 +7,9 @@
   "compatibility_flags": ["no_nodejs_compat_v2"],
   "observability": {
     "enabled": true
-  }
+  },
+  // Branch builds run `npx wrangler preview`, which requires this block.
+  // An empty block keeps Preview settings the same as production.
+  // Production deploys still use `npx wrangler deploy`.
+  "previews": {}
 }

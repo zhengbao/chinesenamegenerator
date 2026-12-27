@@ -56,6 +56,8 @@ Do not add `nodejs_compat`. For a compatibility date of `2026-08-04` or later, t
 
 Do not set `main` or `assets` in `wrangler.jsonc`. Nitro writes both into `.output/server/wrangler.json` and overrides copies in the root file.
 
+Branch builds use `npx wrangler preview`. That command requires a `previews` block in `wrangler.jsonc`. The block is empty, so a Preview uses the same compatibility settings as production. Production deploys still use `npx wrangler deploy`.
+
 Do not change the build command to `nuxt generate`. That drops the server runtime a later API route needs.
 
 When that route is added, put the LLM API key in **Settings → Variables and Secrets** as a runtime secret. Do not commit it, and do not put it only in build variables: those are not available to the Worker at request time.
