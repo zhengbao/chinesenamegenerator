@@ -59,3 +59,37 @@ Do not set `main` or `assets` in `wrangler.jsonc`. Nitro writes both into `.outp
 Do not change the build command to `nuxt generate`. That drops the server runtime a later API route needs.
 
 When that route is added, put the LLM API key in **Settings → Variables and Secrets** as a runtime secret. Do not commit it, and do not put it only in build variables: those are not available to the Worker at request time.
+
+## Feature modules
+
+Each feature lives in its own folder under `app/features/`. Modules do not import one another. Shared code is limited to the current name, surname lookup data, and small UI pieces under `app/shared/`.
+
+| Module | Folder | What it does |
+| --- | --- | --- |
+| Name generator | `app/features/name-generator/` | Local English-to-Chinese name generator. Replace this folder later if an LLM generator is added. |
+| Surname guide | `app/features/surname-explainer/` | Origin and meaning of the current surname. |
+| Famous people | `app/features/famous-people/` | A short list of well-known people with that surname. |
+| Distribution | `app/features/surname-distribution/` | 2013 rank, population share, and the province with the most bearers. |
+| Strokes and calligraphy | `app/features/stroke-calligraphy/` | Stroke-order animation and regular, running, clerical, seal, and cursive styles. |
+| Forms of address | `app/features/forms-of-address/` | How the person might be addressed in several situations. |
+| Self-introduction | `app/features/self-introduction/` | English introduction templates with a copy button. |
+| Business card | `app/features/business-card/` | Card templates, field checkboxes, PNG and PDF download. |
+
+The homepage also has a shared name box, `app/shared/name/NameWorkbench.vue`, so a visitor can type or pick a Chinese name even if the generator module is off.
+
+### Turn a module off
+
+Edit `app/shared/modules/flags.ts` and set that module's id to `false`. The homepage registry skips it. The other modules keep working.
+
+### Remove a module
+
+1. Delete `app/features/<module-id>/`.
+2. Optionally delete the matching line in `flags.ts`.
+
+The registry loads modules with `import.meta.glob('../../features/*/module.ts')`, so a deleted folder is simply absent. Do not add imports of one feature from another feature.
+
+### Data and fallbacks
+
+Curated notes cover the 100 surnames in the 2013 Fuxi ranking reported by Wikipedia. If a visitor enters a surname outside that set, the surname, famous-people, and distribution modules show a fallback and do not invent facts. Sources are listed in `data/SOURCES.md`. Font and stroke-data licenses are in `public/licenses/`.
+
+Calligraphy fonts and stroke shards are served from this site. The page does not call a third-party font or stroke API at runtime.
