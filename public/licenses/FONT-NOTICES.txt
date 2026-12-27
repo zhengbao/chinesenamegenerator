@@ -1,0 +1,42 @@
+Font and data notices for Chinese Name Generator
+
+1. LXGW WenKai Lite (regular script / 楷书)
+   Copyright LXGW. SIL Open Font License 1.1.
+   See OFL-LXGW-WenKai.txt.
+   Source: https://github.com/lxgw/LxgwWenKai-Lite
+
+2. Ma Shan Zheng (brush regular script)
+   SIL Open Font License 1.1. See OFL-MaShanZheng.txt.
+   Distributed through Google Fonts.
+
+3. Zhi Mang Xing (running script / 行书)
+   SIL Open Font License 1.1. See OFL-ZhiMangXing.txt.
+   Distributed through Google Fonts.
+
+4. Liu Jian Mao Cao (cursive script / 草书)
+   SIL Open Font License 1.1. See OFL-LiuJianMaoCao.txt.
+   Distributed through Google Fonts.
+
+5. 教育部隸書 TW-MOE-Li Version 3.00 (clerical script / 隶书)
+   © 中華民國教育部
+   Licensed under Creative Commons Attribution-NoDerivatives 3.0 Taiwan.
+   https://creativecommons.org/licenses/by-nd/3.0/tw/
+   The TTF was converted to WOFF2 for web delivery. Glyphs were not subset or redrawn.
+   CC BY-ND 3.0 TW states that a format change alone is not an adaptation.
+   Source: https://language.moe.gov.tw/material/info?m=9fe3fb11-c3d5-41f2-b029-6d18a2c2fd0d
+
+6. 全字庫說文解字 (small seal script / 篆书), file ebas927.ttf
+   數位發展部，CNS11643中文標準交換碼全字庫網站，https://www.cns11643.gov.tw
+   Open Government Data License, Taiwan 1.0, or OFL-1.1 at the user's choice.
+   This site uses the font under OGDL-Taiwan-1.0 and keeps the required attribution.
+   The TTF was converted to WOFF2 for web delivery.
+
+7. Hanzi Writer
+   MIT License. See HANZI-WRITER-MIT.txt.
+   https://hanziwriter.org
+
+8. Stroke outlines and medians
+   From Make Me a Hanzi / hanzi-writer-data, derived from Arphic fonts.
+   Arphic Public License. See ARPHICPL.TXT.
+   https://github.com/chanind/hanzi-writer-data
+   https://github.com/skishore/makemeahanzi

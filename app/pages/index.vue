@@ -1,48 +1,64 @@
 <script setup lang="ts">
-const englishName = ref('')
+import NameWorkbench from '../shared/name/NameWorkbench.vue'
+import { listModules } from '../shared/modules/registry'
+import { useCurrentName } from '../shared/name/useCurrentName'
+
+const currentName = useCurrentName()
+const modules = listModules()
+const generator = modules.find((mod) => mod.id === 'name-generator')
+const featureModules = modules.filter((mod) => mod.id !== 'name-generator')
 
 useSeoMeta({
   title: 'Chinese Name Generator',
-  description: 'Generate a Chinese name from an English name. Enter your name and create a Chinese name.',
+  description: 'Generate a Chinese name from an English name, then explore the surname, strokes, forms of address, and a business card.',
   ogTitle: 'Chinese Name Generator',
-  ogDescription: 'Generate a Chinese name from an English name. Enter your name and create a Chinese name.',
+  ogDescription: 'Generate a Chinese name from an English name, then explore the surname, strokes, forms of address, and a business card.',
   ogUrl: 'https://chinesenamegenerator.app/',
 })
-
-function onGenerate(): void {
-  // Placeholder. A server route will generate the name later.
-}
 </script>
 
 <template>
   <main>
-    <h1>Chinese Name Generator</h1>
-    <p class="subtitle">Turn an English name into a Chinese name.</p>
-    <form @submit.prevent="onGenerate">
-      <label for="english-name">English name</label>
-      <input
-        id="english-name"
-        v-model="englishName"
-        name="englishName"
-        type="text"
-        autocomplete="name"
-        enterkeyhint="go"
-        placeholder="e.g. Alex Morgan"
-        required
-      >
-      <button type="submit">Generate</button>
-    </form>
+    <header class="hero">
+      <h1>Chinese Name Generator</h1>
+      <p class="subtitle">Turn an English name into a Chinese name, then explore the surname behind it.</p>
+    </header>
+
+    <section v-if="generator" class="panel">
+      <component :is="generator.component" />
+    </section>
+
+    <NameWorkbench />
+
+    <nav v-if="currentName && featureModules.length" class="jump" aria-label="Feature modules">
+      <a v-for="mod in featureModules" :key="mod.id" :href="`#${mod.id}`">{{ mod.title }}</a>
+    </nav>
+
+    <div v-if="currentName" class="modules">
+      <div v-for="mod in featureModules" :id="mod.id" :key="mod.id" class="module">
+        <component :is="mod.component" />
+      </div>
+    </div>
+
+    <p v-else class="empty">Generate a name, or type a Chinese name, to open the surname modules.</p>
+
+    <footer>
+      <p>
+        Surname rankings use the 2013 Fuxi Institution table reported by Wikipedia.
+        Stroke data comes from Make Me a Hanzi. Font and data licenses are listed in the project README.
+      </p>
+    </footer>
   </main>
 </template>
 
 <style scoped>
 main {
-  width: min(100%, 28rem);
+  width: min(100%, 46rem);
   margin: 0 auto;
-  padding: 4.5rem 1.25rem 3rem;
+  padding: 2.5rem 1.1rem 3rem;
 }
 
-h1 {
+.hero h1 {
   margin: 0;
   font-family: Georgia, "Iowan Old Style", Palatino, serif;
   font-size: clamp(2rem, 6vw, 2.75rem);
@@ -57,60 +73,42 @@ h1 {
   font-size: 1.05rem;
 }
 
-form {
+.panel, .workbench, .modules, .empty, .jump {
+  margin-top: 1.25rem;
+}
+
+.jump {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 2rem;
+  flex-wrap: wrap;
+  gap: 0.45rem;
 }
 
-label {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-input {
-  width: 100%;
-  min-height: 3rem;
-  padding: 0.75rem 0.9rem;
+.jump a {
+  flex: 0 0 auto;
+  color: #1c1917;
+  text-decoration: none;
   border: 1px solid #d6d3d1;
-  border-radius: 0.6rem;
   background: #fff;
-  color: inherit;
-  font: inherit;
-  font-size: 1rem;
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.9rem;
 }
 
-input:focus {
-  outline: 2px solid #1c1917;
-  outline-offset: 1px;
+.modules {
+  display: grid;
+  gap: 1rem;
 }
 
-button {
-  min-height: 3rem;
-  margin-top: 0.5rem;
-  border: 0;
-  border-radius: 0.6rem;
-  background: #1c1917;
-  color: #fafaf9;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
+.empty, footer p {
+  color: #57534e;
 }
 
-button:hover {
-  background: #292524;
-}
-
-button:focus-visible {
-  outline: 2px solid #1c1917;
-  outline-offset: 2px;
+footer {
+  margin-top: 1.5rem;
+  font-size: 0.88rem;
 }
 
 @media (max-width: 40rem) {
-  main {
-    padding-top: 3rem;
-  }
+  main { padding-top: 1.5rem; }
 }
 </style>

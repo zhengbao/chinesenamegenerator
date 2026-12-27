@@ -1,0 +1,21 @@
+@font-face {
+  font-family: "LXGW WenKai Lite";
+  src: url("/fonts/calligraphy/LXGWWenKaiLite-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "TW-MOE-Li";
+  src: url("/fonts/calligraphy/MoeLI.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Shuowen Seal";
+  src: url("/fonts/calligraphy/ShuowenSeal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
