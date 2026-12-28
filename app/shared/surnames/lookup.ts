@@ -32,10 +32,14 @@ export function listSurnameRecords(): SurnameRecord[] {
 }
 
 export function listTopSurnames(): SurnameRecord[] {
-  return (records as SurnameRecord[])
-    .filter((record) => record.rank2020 !== null)
-    .sort((a, b) => (a.rank2020 ?? 999) - (b.rank2020 ?? 999))
-    .slice(0, 100)
+  const byRank = new Map<number, SurnameRecord>()
+  for (const record of records as SurnameRecord[]) {
+    if (record.rank2020 === null) continue
+    // Variant writings such as 萧 share a rank with the official 2020 form.
+    // Keep the first record for each rank so the picker stays at 100 surnames.
+    if (!byRank.has(record.rank2020)) byRank.set(record.rank2020, record)
+  }
+  return [...byRank.values()].sort((a, b) => (a.rank2020 ?? 999) - (b.rank2020 ?? 999))
 }
 
 export const SURNAME_DATA_COVERAGE = listTopSurnames().length
