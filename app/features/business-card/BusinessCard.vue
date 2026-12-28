@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCurrentName } from '../../shared/name/useCurrentName'
 import SectionCard from '../../shared/ui/SectionCard.vue'
+import { trackExportCard } from '../../shared/analytics/trackPreference'
 
 const currentName = useCurrentName()
 
@@ -104,6 +105,7 @@ async function downloadPng(): Promise<void> {
     link.download = `${currentName.value?.characters || 'name'}-card.png`
     link.href = canvas.toDataURL('image/png')
     link.click()
+    trackExportCard()
     status.value = 'PNG downloaded.'
   } catch {
     status.value = 'The PNG could not be created in this browser.'
@@ -118,6 +120,7 @@ async function downloadPdf(): Promise<void> {
     const pdf = new jsPDF({ orientation: 'landscape', unit: 'pt', format: [525, 300] })
     pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 525, 300)
     pdf.save(`${currentName.value?.characters || 'name'}-card.pdf`)
+    trackExportCard()
     status.value = 'PDF downloaded.'
   } catch {
     status.value = 'The PDF could not be created in this browser.'

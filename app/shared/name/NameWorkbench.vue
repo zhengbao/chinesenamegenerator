@@ -4,6 +4,7 @@ import { listTopSurnames } from '../surnames/lookup'
 import SurnamePickerModal from '../surnames/SurnamePickerModal.vue'
 import { useCurrentName } from './useCurrentName'
 import { moduleEnabled } from '../modules/flags'
+import { trackSurnameSelection } from '../analytics/trackPreference'
 
 const currentName = useCurrentName()
 const typed = ref('')
@@ -26,6 +27,7 @@ function pickSurname(character: string): void {
   const given = currentName.value?.givenName || '明安'
   const next = nameFromCharacters(character + given, '')
   if (next) currentName.value = next
+  trackSurnameSelection(character)
 }
 
 function openPicker(): void {

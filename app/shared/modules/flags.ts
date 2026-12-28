@@ -16,6 +16,7 @@ export const moduleFlags: Record<string, boolean> = {
   'forms-of-address': true,
   'self-introduction': true,
   'business-card': true,
+  'popular-rankings': true,
 }
 
 export function moduleEnabled(id: string): boolean {

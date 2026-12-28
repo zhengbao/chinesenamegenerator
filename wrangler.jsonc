@@ -8,6 +8,13 @@
   "observability": {
     "enabled": true
   },
+  "d1_databases": [
+    {
+      "binding": "STATS_DB",
+      "database_name": "chinesenamegenerator-stats",
+      "database_id": "7b08d7ed-c7e2-4760-886f-4d64c83d8986"
+    }
+  ],
   // Branch builds run `npx wrangler preview`, which requires this block.
   // An empty block keeps Preview settings the same as production.
   // Production deploys still use `npx wrangler deploy`.
