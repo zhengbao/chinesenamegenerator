@@ -2,22 +2,26 @@
 import { useCurrentName } from '../../shared/name/useCurrentName'
 import SectionCard from '../../shared/ui/SectionCard.vue'
 import { trackExportCard } from '../../shared/analytics/trackPreference'
+import s2t from '../../shared/maps/s2t.json'
+import { ensureCardFonts } from './cardFonts'
+import {
+  BUSINESS_CARD_PDF_PT,
+  type CardCategory,
+  type CardFormat,
+  type PaletteId,
+} from './cardModel'
+import { paintPreview, renderNameCard, type CardRenderOptions } from './cardRender'
+import { CARD_PALETTES, paletteById } from './cardTemplates'
 
 const currentName = useCurrentName()
-
-const templates = [
-  { id: 'ink', label: 'Ink' },
-  { id: 'night', label: 'Night' },
-  { id: 'vermilion', label: 'Vermilion' },
-  { id: 'paper', label: 'Paper' },
-] as const
+const tradMap = s2t as Record<string, string>
 
 const fields = reactive({
   chineseName: true,
   pinyin: true,
   englishName: true,
   meaning: true,
-  title: true,
+  title: false,
   company: false,
   email: false,
   phone: false,
@@ -25,84 +29,87 @@ const fields = reactive({
 })
 
 const contact = reactive({
-  title: 'Student',
+  title: '',
   company: '',
   email: '',
   phone: '',
   website: '',
 })
 
-const templateId = ref<(typeof templates)[number]['id']>('ink')
+const category = ref<CardCategory>('business')
+const format = ref<CardFormat>('business')
+const paletteId = ref<PaletteId>('ivory')
+const showSeal = ref(false)
 const status = ref('')
-const preview = ref<HTMLElement | null>(null)
+const fontsReady = ref(false)
+const preview = ref<HTMLCanvasElement | null>(null)
+const thumbs = ref<Record<string, HTMLCanvasElement | null>>({})
 
-const palette = computed(() => {
-  switch (templateId.value) {
-    case 'night':
-      return { bg: '#1c1917', fg: '#fafaf9', muted: '#d6d3d1', accent: '#fbbf24' }
-    case 'vermilion':
-      return { bg: '#7f1d1d', fg: '#fff7ed', muted: '#fed7aa', accent: '#fdba74' }
-    case 'paper':
-      return { bg: '#fffbeb', fg: '#1c1917', muted: '#57534e', accent: '#b45309' }
-    default:
-      return { bg: '#fafaf9', fg: '#1c1917', muted: '#57534e', accent: '#9f1239' }
-  }
+const palette = computed(() => paletteById(paletteId.value))
+const previewRatio = computed(() => {
+  if (format.value === 'square') return '1 / 1'
+  if (format.value === 'story') return '9 / 16'
+  return '1050 / 600'
 })
 
-const lines = computed(() => {
+function currentOptions(): CardRenderOptions | null {
   const name = currentName.value
-  if (!name) return []
-  const rows: string[] = []
-  if (fields.chineseName) rows.push(name.characters)
-  if (fields.pinyin) rows.push(name.pinyin)
-  if (fields.englishName && name.englishName) rows.push(name.englishName)
-  if (fields.meaning) rows.push(name.meaning)
-  if (fields.title && contact.title) rows.push(contact.title)
-  if (fields.company && contact.company) rows.push(contact.company)
-  if (fields.email && contact.email) rows.push(contact.email)
-  if (fields.phone && contact.phone) rows.push(contact.phone)
-  if (fields.website && contact.website) rows.push(contact.website)
-  return rows
-})
-
-async function renderCanvas(): Promise<HTMLCanvasElement> {
-  const canvas = document.createElement('canvas')
-  const width = 1050
-  const height = 600
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Canvas is not available')
-  const colors = palette.value
-  ctx.fillStyle = colors.bg
-  ctx.fillRect(0, 0, width, height)
-  ctx.fillStyle = colors.accent
-  ctx.fillRect(0, 0, 18, height)
-
-  const name = currentName.value
-  let y = 150
-  if (fields.chineseName && name) {
-    ctx.fillStyle = colors.fg
-    ctx.font = '96px "Songti SC", "Noto Serif SC", serif'
-    ctx.fillText(name.characters, 70, y)
-    y += 70
+  if (!name) return null
+  return {
+    name,
+    palette: palette.value,
+    format: format.value,
+    fields: { ...fields },
+    contact: { ...contact },
+    showSeal: showSeal.value,
+    s2t: tradMap,
   }
-  ctx.font = '32px "Segoe UI", sans-serif'
-  for (const line of lines.value) {
-    if (fields.chineseName && name && line === name.characters) continue
-    ctx.fillStyle = line === name?.pinyin ? colors.fg : colors.muted
-    ctx.fillText(line, 70, y, 920)
-    y += 46
+}
+
+function setThumbRef(id: string, el: Element | null): void {
+  thumbs.value[id] = el as HTMLCanvasElement | null
+}
+
+async function redraw(): Promise<void> {
+  if (!import.meta.client || !fontsReady.value) return
+  const options = currentOptions()
+  if (!options || !preview.value) return
+  const canvas = renderNameCard(options)
+  paintPreview(preview.value, canvas)
+
+  for (const item of CARD_PALETTES) {
+    const thumb = thumbs.value[item.id]
+    if (!thumb) continue
+    const source = renderNameCard({ ...options, palette: item })
+    const ctx = thumb.getContext('2d')
+    if (!ctx) continue
+    thumb.width = 168
+    thumb.height = Math.round(168 * (source.height / source.width))
+    ctx.drawImage(source, 0, 0, thumb.width, thumb.height)
   }
-  return canvas
+}
+
+function selectCategory(next: CardCategory): void {
+  category.value = next
+  if (next === 'business') {
+    format.value = 'business'
+    showSeal.value = false
+  } else {
+    if (format.value === 'business') format.value = 'square'
+    showSeal.value = true
+  }
 }
 
 async function downloadPng(): Promise<void> {
   status.value = ''
   try {
-    const canvas = await renderCanvas()
+    const options = currentOptions()
+    if (!options) throw new Error('No name')
+    await ensureCardFonts(`${options.name.characters}印之`)
+    const canvas = renderNameCard(options)
+    const suffix = format.value === 'business' ? 'card' : format.value === 'square' ? 'square' : 'story'
     const link = document.createElement('a')
-    link.download = `${currentName.value?.characters || 'name'}-card.png`
+    link.download = `${currentName.value?.characters || 'name'}-${suffix}.png`
     link.href = canvas.toDataURL('image/png')
     link.click()
     trackExportCard()
@@ -115,10 +122,24 @@ async function downloadPng(): Promise<void> {
 async function downloadPdf(): Promise<void> {
   status.value = ''
   try {
-    const canvas = await renderCanvas()
+    const options = currentOptions()
+    if (!options) throw new Error('No name')
+    await ensureCardFonts(`${options.name.characters}印之`)
+    const canvas = renderNameCard({ ...options, format: 'business' })
     const { jsPDF } = await import('jspdf')
-    const pdf = new jsPDF({ orientation: 'landscape', unit: 'pt', format: [525, 300] })
-    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 525, 300)
+    const pdf = new jsPDF({
+      orientation: 'landscape',
+      unit: 'pt',
+      format: [BUSINESS_CARD_PDF_PT.width, BUSINESS_CARD_PDF_PT.height],
+    })
+    pdf.addImage(
+      canvas.toDataURL('image/png'),
+      'PNG',
+      0,
+      0,
+      BUSINESS_CARD_PDF_PT.width,
+      BUSINESS_CARD_PDF_PT.height,
+    )
     pdf.save(`${currentName.value?.characters || 'name'}-card.pdf`)
     trackExportCard()
     status.value = 'PDF downloaded.'
@@ -126,31 +147,93 @@ async function downloadPdf(): Promise<void> {
     status.value = 'The PDF could not be created in this browser.'
   }
 }
+
+onMounted(async () => {
+  const sample = `${currentName.value?.characters || '王明安'}印之`
+  try {
+    await ensureCardFonts(sample)
+    fontsReady.value = true
+    await nextTick()
+    await redraw()
+  } catch {
+    status.value = 'Card fonts could not be loaded.'
+  }
+})
+
+watch(
+  [currentName, category, format, paletteId, showSeal, fields, contact, fontsReady],
+  async () => {
+    if (!fontsReady.value) return
+    const sample = `${currentName.value?.characters || ''}印之`
+    await ensureCardFonts(sample)
+    await nextTick()
+    await redraw()
+  },
+  { deep: true },
+)
 </script>
 
 <template>
   <SectionCard
-    title="Business card"
-    summary="Choose a template, tick the fields to include, then download a PNG or PDF."
+    title="Name cards"
+    summary="Pick a business or share template, then download a free high-resolution PNG or PDF."
   >
-    <div class="templates" role="radiogroup" aria-label="Card template">
+    <div class="categories" role="tablist" aria-label="Card category">
       <button
-        v-for="item in templates"
-        :key="item.id"
         type="button"
-        :class="{ active: templateId === item.id }"
-        @click="templateId = item.id"
+        role="tab"
+        :aria-selected="category === 'business'"
+        :class="{ active: category === 'business' }"
+        @click="selectCategory('business')"
       >
-        {{ item.label }}
+        Business Cards 商务名片
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="category === 'share'"
+        :class="{ active: category === 'share' }"
+        @click="selectCategory('share')"
+      >
+        Share Cards 国风分享卡
       </button>
     </div>
+
+    <div v-if="category === 'share'" class="formats" role="radiogroup" aria-label="Share card format">
+      <button type="button" :class="{ active: format === 'square' }" @click="format = 'square'">
+        Square 1:1
+      </button>
+      <button type="button" :class="{ active: format === 'story' }" @click="format = 'story'">
+        Vertical 9:16
+      </button>
+    </div>
+
+    <div class="thumbs" role="radiogroup" aria-label="Card template">
+      <button
+        v-for="item in CARD_PALETTES"
+        :key="item.id"
+        type="button"
+        class="thumb"
+        :class="{ active: paletteId === item.id }"
+        @click="paletteId = item.id"
+      >
+        <canvas :ref="(el) => setThumbRef(item.id, el as Element | null)" />
+        <span>{{ item.labelZh }}</span>
+        <small>{{ item.label }}</small>
+      </button>
+    </div>
+
+    <label class="seal-toggle">
+      <input v-model="showSeal" type="checkbox">
+      Red seal stamp 印章
+    </label>
 
     <fieldset>
       <legend>Fields on the card</legend>
       <label><input v-model="fields.chineseName" type="checkbox"> Chinese name</label>
       <label><input v-model="fields.pinyin" type="checkbox"> Pinyin</label>
       <label><input v-model="fields.englishName" type="checkbox"> English name</label>
-      <label><input v-model="fields.meaning" type="checkbox"> Meaning</label>
+      <label><input v-model="fields.meaning" type="checkbox"> Character meanings</label>
       <label><input v-model="fields.title" type="checkbox"> Title</label>
       <label><input v-model="fields.company" type="checkbox"> Company</label>
       <label><input v-model="fields.email" type="checkbox"> Email</label>
@@ -159,38 +242,41 @@ async function downloadPdf(): Promise<void> {
     </fieldset>
 
     <div class="contacts">
-      <label>Title <input v-model="contact.title" type="text"></label>
+      <label>Title <input v-model="contact.title" type="text" placeholder="Optional"></label>
       <label>Company <input v-model="contact.company" type="text"></label>
       <label>Email <input v-model="contact.email" type="email" inputmode="email"></label>
       <label>Phone <input v-model="contact.phone" type="tel" inputmode="tel"></label>
       <label>Website <input v-model="contact.website" type="url" inputmode="url"></label>
     </div>
 
-    <div
-      ref="preview"
-      class="preview"
-      :style="{ background: palette.bg, color: palette.fg, borderColor: palette.accent }"
-    >
-      <p v-if="fields.chineseName && currentName" class="han">{{ currentName.characters }}</p>
-      <p v-for="line in lines.filter((line) => line !== currentName?.characters)" :key="line" :style="{ color: palette.muted }">
-        {{ line }}
-      </p>
+    <div class="preview-wrap" :style="{ aspectRatio: previewRatio }">
+      <canvas ref="preview" class="preview" />
+      <p v-if="!currentName" class="empty">Choose or type a Chinese name to preview the card.</p>
     </div>
 
     <div class="actions">
-      <button type="button" class="primary" @click="downloadPng">Download PNG</button>
-      <button type="button" @click="downloadPdf">Download PDF</button>
+      <button type="button" class="primary" :disabled="!currentName" @click="downloadPng">Download PNG</button>
+      <button
+        v-if="category === 'business'"
+        type="button"
+        :disabled="!currentName"
+        @click="downloadPdf"
+      >
+        Download PDF
+      </button>
     </div>
     <p v-if="status" class="status" role="status">{{ status }}</p>
   </SectionCard>
 </template>
 
 <style scoped>
-.templates, .actions {
+.categories, .formats, .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
 }
+.categories { margin-bottom: 0.7rem; }
+.formats { margin-bottom: 0.7rem; }
 button {
   min-height: 2.5rem;
   border-radius: 999px;
@@ -204,6 +290,45 @@ button.active, button.primary {
   background: #1c1917;
   color: #fafaf9;
   border-color: #1c1917;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 0.4rem 0 0.8rem;
+}
+.thumb {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+  min-height: auto;
+  border-radius: 0.7rem;
+  padding: 0.45rem 0.35rem 0.55rem;
+  background: #fafaf9;
+}
+.thumb.active {
+  background: #1c1917;
+  color: #fafaf9;
+}
+.thumb canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 0.35rem;
+  background: #fff;
+  display: block;
+}
+.thumb span { font-size: 0.82rem; font-weight: 650; }
+.thumb small { font-size: 0.72rem; opacity: 0.8; }
+.seal-toggle {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-bottom: 0.7rem;
+  font-size: 0.92rem;
 }
 fieldset {
   margin: 0.9rem 0;
@@ -233,21 +358,31 @@ legend { padding: 0 0.3rem; font-weight: 650; }
   padding: 0.4rem 0.6rem;
   font: inherit;
 }
-.preview {
-  min-height: 12rem;
-  border-left: 8px solid;
+.preview-wrap {
+  position: relative;
+  width: min(100%, 28rem);
+  margin: 0 auto 0.8rem;
+  background: #f6f3ee;
   border-radius: 0.6rem;
-  padding: 1.1rem 1rem;
-  margin-bottom: 0.8rem;
+  overflow: hidden;
 }
-.han {
-  margin: 0 0 0.4rem;
-  font-size: 2.4rem;
-  font-family: "Songti SC", "Noto Serif SC", serif;
+.preview {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.preview p { margin: 0.2rem 0; }
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  color: #57534e;
+  text-align: center;
+}
 .status { color: #57534e; }
 @media (max-width: 40rem) {
-  fieldset { grid-template-columns: 1fr; }
+  fieldset, .thumbs { grid-template-columns: 1fr 1fr; }
 }
 </style>

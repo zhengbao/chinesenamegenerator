@@ -3,8 +3,8 @@ import type { FeatureModule } from '../../shared/modules/types'
 
 const module: FeatureModule = {
   id: 'business-card',
-  title: 'Business card',
-  summary: 'Templates, selectable fields, and PNG or PDF download.',
+  title: 'Name cards',
+  summary: 'Business and share templates, selectable fields, and PNG or PDF download.',
   order: 80,
   component: BusinessCard,
 }
