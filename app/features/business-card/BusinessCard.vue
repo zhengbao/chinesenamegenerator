@@ -91,6 +91,7 @@ async function redraw(): Promise<void> {
 
 function selectCategory(next: CardCategory): void {
   category.value = next
+  status.value = ''
   if (next === 'business') {
     format.value = 'business'
     showSeal.value = false
@@ -98,6 +99,11 @@ function selectCategory(next: CardCategory): void {
     if (format.value === 'business') format.value = 'square'
     showSeal.value = true
   }
+}
+
+function selectFormat(next: CardFormat): void {
+  format.value = next
+  status.value = ''
 }
 
 async function downloadPng(): Promise<void> {
@@ -200,10 +206,10 @@ watch(
     </div>
 
     <div v-if="category === 'share'" class="formats" role="radiogroup" aria-label="Share card format">
-      <button type="button" :class="{ active: format === 'square' }" @click="format = 'square'">
+      <button type="button" :class="{ active: format === 'square' }" @click="selectFormat('square')">
         Square 1:1
       </button>
-      <button type="button" :class="{ active: format === 'story' }" @click="format = 'story'">
+      <button type="button" :class="{ active: format === 'story' }" @click="selectFormat('story')">
         Vertical 9:16
       </button>
     </div>
@@ -215,7 +221,7 @@ watch(
         type="button"
         class="thumb"
         :class="{ active: paletteId === item.id }"
-        @click="paletteId = item.id"
+        @click="paletteId = item.id; status = ''"
       >
         <canvas :ref="(el) => setThumbRef(item.id, el as Element | null)" />
         <span>{{ item.labelZh }}</span>

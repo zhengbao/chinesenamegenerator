@@ -147,22 +147,31 @@ function drawBusinessCard(ctx: CanvasRenderingContext2D, options: CardRenderOpti
 
   const left = 72
   const textWidth = options.showSeal ? 700 : 880
-  let y = 168
+  const extras = contactLines(options)
+  const meaningLines = fields.meaning ? [formatCharacterMeanings(name)] : []
+  let block = 0
+  if (fields.chineseName) block += 108
+  if (fields.pinyin) block += 50
+  if (fields.englishName && name.englishName) block += 44
+  block += extras.length * 34
+  if (meaningLines.length) block += 28 + meaningLines.length * 32
+  let y = Math.max(150, Math.round((height - block) / 2) + 70)
+
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
 
   if (fields.chineseName) {
     ctx.fillStyle = palette.fg
     ctx.font = `92px ${FONT_WENKAI}`
-    ctx.textAlign = 'left'
-    ctx.textBaseline = 'alphabetic'
     ctx.fillText(name.characters, left, y, textWidth)
-    y += 58
+    y += 62
   }
 
   if (fields.pinyin) {
     ctx.fillStyle = palette.fg
     ctx.font = `32px ${FONT_LATIN_SERIF}`
     ctx.fillText(formatCardPinyin(name), left, y, textWidth)
-    y += 46
+    y += 48
   }
 
   if (fields.englishName && name.englishName) {
@@ -174,25 +183,23 @@ function drawBusinessCard(ctx: CanvasRenderingContext2D, options: CardRenderOpti
 
   ctx.font = `24px ${FONT_LATIN_SANS}`
   ctx.fillStyle = palette.muted
-  for (const line of contactLines(options)) {
+  for (const line of extras) {
     ctx.fillText(line, left, y, textWidth)
     y += 34
   }
 
   if (fields.meaning) {
-    const meanings = formatCharacterMeanings(name)
     ctx.font = `22px ${FONT_WENKAI}`
     ctx.fillStyle = palette.muted
-    const meaningLines = wrapLines(ctx, meanings, textWidth)
-    let meaningY = Math.max(y + 18, height - 78 - (meaningLines.length - 1) * 30)
-    for (const line of meaningLines.slice(0, 3)) {
-      ctx.fillText(line, left, meaningY, textWidth)
-      meaningY += 30
+    y += 18
+    for (const line of wrapLines(ctx, formatCharacterMeanings(name), textWidth).slice(0, 3)) {
+      ctx.fillText(line, left, y, textWidth)
+      y += 30
     }
   }
 
   if (options.showSeal) {
-    drawSeal(ctx, options, width - 214, 214, 132)
+    drawSeal(ctx, options, width - 214, Math.round((height - 132) / 2), 132)
   }
 }
 
@@ -208,51 +215,61 @@ function drawSquareCard(ctx: CanvasRenderingContext2D, options: CardRenderOption
 
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
-  let y = 250
+
+  const extras = contactLines(options).slice(0, 3)
+  let block = 0
+  if (fields.chineseName) block += 250
+  if (fields.pinyin) block += 56
+  if (fields.englishName && name.englishName) block += 50
+  if (options.showSeal) block += 188
+  if (fields.meaning) block += 56
+  block += extras.length * 34
+  let y = Math.max(220, Math.round((height - block) / 2) + 150)
 
   if (fields.chineseName) {
     ctx.fillStyle = palette.fg
-    ctx.font = `168px ${shareBrushFamily(palette)}`
+    ctx.font = `176px ${shareBrushFamily(palette)}`
     ctx.fillText(name.characters, width / 2, y, width - 160)
-    y += 78
-    ctx.font = `40px ${FONT_WENKAI}`
+    y += 86
+    ctx.font = `42px ${FONT_WENKAI}`
     ctx.fillStyle = palette.fg
     ctx.fillText(name.characters, width / 2, y, width - 180)
-    y += 64
+    y += 68
   }
 
   if (fields.pinyin) {
     ctx.fillStyle = palette.muted
     ctx.font = `34px ${FONT_LATIN_SERIF}`
     ctx.fillText(formatCardPinyin(name), width / 2, y, width - 180)
-    y += 52
+    y += 56
   }
 
   if (fields.englishName && name.englishName) {
     ctx.fillStyle = palette.muted
     ctx.font = `30px ${FONT_LATIN_SANS}`
     ctx.fillText(name.englishName, width / 2, y, width - 180)
-    y += 50
+    y += 52
   }
 
   if (options.showSeal) {
-    drawSeal(ctx, options, width / 2 - 70, y + 8, 140)
-    y += 180
+    y += 12
+    drawSeal(ctx, options, width / 2 - 74, y, 148)
+    y += 188
   }
 
   if (fields.meaning) {
-    ctx.font = `26px ${FONT_WENKAI}`
+    ctx.font = `28px ${FONT_WENKAI}`
     ctx.fillStyle = palette.muted
     const lines = wrapLines(ctx, formatCharacterMeanings(name), width - 200)
     for (const line of lines.slice(0, 4)) {
       ctx.fillText(line, width / 2, y, width - 200)
-      y += 38
+      y += 40
     }
   }
 
   ctx.font = `22px ${FONT_LATIN_SANS}`
   ctx.fillStyle = palette.muted
-  for (const line of contactLines(options).slice(0, 3)) {
+  for (const line of extras) {
     ctx.fillText(line, width / 2, y, width - 200)
     y += 32
   }
@@ -265,74 +282,73 @@ function drawStoryCard(ctx: CanvasRenderingContext2D, options: CardRenderOptions
   drawFrame(ctx, width, height, palette, 40)
 
   const chars = [...name.characters]
-  const brushX = width * 0.62
-  let brushY = 280
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+
+  let y = 250
   if (fields.chineseName) {
     ctx.fillStyle = palette.fg
-    ctx.font = `168px ${shareBrushFamily(palette)}`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    const step = Math.min(200, Math.floor(980 / Math.max(chars.length, 1)))
+    ctx.font = `188px ${shareBrushFamily(palette)}`
+    const step = chars.length >= 4 ? 200 : 230
     for (const character of chars) {
-      ctx.fillText(character, brushX, brushY)
-      brushY += step
+      ctx.fillText(character, width / 2, y)
+      y += step
     }
   }
 
   if (options.showSeal) {
-    drawSeal(ctx, options, brushX - 70, Math.min(brushY + 24, 1280), 140)
+    y += 20
+    drawSeal(ctx, options, width / 2 - 78, y, 156)
+    y += 210
+  } else {
+    y += 40
   }
 
-  const left = 120
-  let y = 320
-  ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
+  ctx.strokeStyle = palette.frame
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(220, y)
+  ctx.lineTo(width - 220, y)
+  ctx.stroke()
+  y += 78
 
   if (fields.chineseName) {
-    ctx.fillStyle = palette.muted
-    ctx.font = `28px ${FONT_LATIN_SANS}`
-    ctx.fillText('Chinese name', left, y)
-    y += 58
     ctx.fillStyle = palette.fg
-    ctx.font = `52px ${FONT_WENKAI}`
-    ctx.fillText(name.characters, left, y, 420)
+    ctx.font = `56px ${FONT_WENKAI}`
+    ctx.fillText(name.characters, width / 2, y, width - 200)
     y += 70
   }
 
   if (fields.pinyin) {
     ctx.fillStyle = palette.fg
-    ctx.font = `32px ${FONT_LATIN_SERIF}`
-    ctx.fillText(formatCardPinyin(name), left, y, 420)
-    y += 54
+    ctx.font = `36px ${FONT_LATIN_SERIF}`
+    ctx.fillText(formatCardPinyin(name), width / 2, y, width - 200)
+    y += 58
   }
 
   if (fields.englishName && name.englishName) {
     ctx.fillStyle = palette.muted
-    ctx.font = `28px ${FONT_LATIN_SANS}`
-    ctx.fillText(name.englishName, left, y, 420)
-    y += 70
+    ctx.font = `30px ${FONT_LATIN_SANS}`
+    ctx.fillText(name.englishName, width / 2, y, width - 200)
+    y += 64
   }
 
   if (fields.meaning) {
     ctx.fillStyle = palette.muted
-    ctx.font = `26px ${FONT_WENKAI}`
-    const meaning = formatCharacterMeanings(name)
-    const parts = meaning.split(' · ')
+    ctx.font = `28px ${FONT_WENKAI}`
+    const parts = formatCharacterMeanings(name).split(' · ')
     for (const part of parts) {
-      const lines = wrapLines(ctx, part, 420)
-      for (const line of lines) {
-        ctx.fillText(line, left, y, 420)
-        y += 40
-      }
-      y += 8
+      ctx.fillText(part, width / 2, y, width - 220)
+      y += 46
     }
   }
 
   ctx.font = `24px ${FONT_LATIN_SANS}`
   ctx.fillStyle = palette.muted
-  y = Math.max(y + 24, 1480)
+  y += 20
   for (const line of contactLines(options)) {
-    ctx.fillText(line, left, y, 420)
+    ctx.fillText(line, width / 2, y, width - 220)
     y += 36
   }
 }
