@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import NameWorkbench from '../shared/name/NameWorkbench.vue'
+import NamingFlowGuide from '../shared/name/NamingFlowGuide.vue'
 import { listModules } from '../shared/modules/registry'
 import { useCurrentName } from '../shared/name/useCurrentName'
 import { nameFromCharacters } from '../shared/name/manualName'
@@ -18,8 +19,30 @@ const currentName = useCurrentName()
 const modules = listModules()
 const generator = modules.find((mod) => mod.id === 'name-generator')
 const popularRankings = modules.find((mod) => mod.id === 'popular-rankings')
-const featureModules = modules.filter((mod) => mod.id !== 'name-generator' && mod.id !== 'popular-rankings')
+const checkupModule = modules.find((mod) => mod.id === 'name-checkup')
+const exportModule = modules.find((mod) => mod.id === 'business-card')
+const exploreModules = modules.filter((mod) => (
+  mod.id !== 'name-generator'
+  && mod.id !== 'popular-rankings'
+  && mod.id !== 'name-checkup'
+  && mod.id !== 'business-card'
+))
+const createCue = ref(false)
+let createCueTimer: ReturnType<typeof setTimeout> | null = null
 const route = useRoute()
+
+function flashCreateStep(): void {
+  createCue.value = true
+  if (createCueTimer) clearTimeout(createCueTimer)
+  createCueTimer = setTimeout(() => {
+    createCue.value = false
+  }, 1800)
+}
+
+onBeforeUnmount(() => {
+  if (createCueTimer) clearTimeout(createCueTimer)
+})
+
 const popularSurnames = listTopSurnames().slice(0, 16).map((record) => ({
   ...record,
   slug: surnameSlug(record.character) || '',
@@ -99,27 +122,70 @@ useHead({
       <p class="subtitle">Turn an English name into a Chinese name, or build one from personality and meaning, then check how it reads.</p>
     </header>
 
-    <section v-if="generator" class="panel">
-      <component :is="generator.component" />
+    <NamingFlowGuide
+      :checkup-id="checkupModule?.id || 'name-checkup'"
+      explore-id="step-explore"
+      :export-id="exportModule?.id || 'business-card'"
+      @need-name="flashCreateStep"
+    />
+
+    <section
+      id="step-create"
+      class="step-block"
+      :class="{ cue: createCue }"
+      aria-labelledby="step-create-label"
+    >
+      <p id="step-create-label" class="step-kicker">Step 1 · Create</p>
+      <section v-if="generator" class="panel">
+        <component :is="generator.component" />
+      </section>
+      <NameWorkbench />
     </section>
 
-    <NameWorkbench />
+    <div v-if="currentName" class="modules">
+      <section
+        v-if="checkupModule"
+        :id="checkupModule.id"
+        class="module step-block"
+        aria-labelledby="step-checkup-label"
+      >
+        <p id="step-checkup-label" class="step-kicker">Step 2 · Checkup</p>
+        <component :is="checkupModule.component" />
+      </section>
+
+      <section
+        v-if="exploreModules.length"
+        id="step-explore"
+        class="module step-block"
+        aria-labelledby="step-explore-label"
+      >
+        <p id="step-explore-label" class="step-kicker">Step 3 · Explore & Practice</p>
+        <nav class="subnav" aria-label="Explore and practice modules">
+          <a v-for="mod in exploreModules" :key="mod.id" :href="`#${mod.id}`">{{ mod.title }}</a>
+        </nav>
+        <div class="explore-modules">
+          <div v-for="mod in exploreModules" :id="mod.id" :key="mod.id" class="module">
+            <component :is="mod.component" />
+          </div>
+        </div>
+      </section>
+
+      <section
+        v-if="exportModule"
+        :id="exportModule.id"
+        class="module step-block"
+        aria-labelledby="step-export-label"
+      >
+        <p id="step-export-label" class="step-kicker">Step 4 · Export Card</p>
+        <component :is="exportModule.component" />
+      </section>
+    </div>
+
+    <p v-else class="empty">Generate a name, or type a Chinese name, to open the surname modules.</p>
 
     <section v-if="popularRankings" class="panel">
       <component :is="popularRankings.component" />
     </section>
-
-    <nav v-if="currentName && featureModules.length" class="jump" aria-label="Feature modules">
-      <a v-for="mod in featureModules" :key="mod.id" :href="`#${mod.id}`">{{ mod.title }}</a>
-    </nav>
-
-    <div v-if="currentName" class="modules">
-      <div v-for="mod in featureModules" :id="mod.id" :key="mod.id" class="module">
-        <component :is="mod.component" />
-      </div>
-    </div>
-
-    <p v-else class="empty">Generate a name, or type a Chinese name, to open the surname modules.</p>
 
     <section class="editorial">
       <h2>How Chinese names work</h2>
@@ -210,17 +276,38 @@ main {
   font-size: 1.05rem;
 }
 
-.panel, .workbench, .modules, .empty, .jump {
+.panel, .workbench, .modules, .empty, .step-block {
   margin-top: 1.25rem;
 }
 
-.jump {
+.step-block {
+  scroll-margin-top: 0.85rem;
+}
+
+.step-block.cue {
+  outline: 2px solid #1c1917;
+  outline-offset: 6px;
+  border-radius: 1rem;
+}
+
+.step-kicker {
+  margin: 0 0 0.55rem;
+  color: #57534e;
+  font-family: Georgia, "Iowan Old Style", Palatino, serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.subnav {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
+  margin: 0 0 0.9rem;
 }
 
-.jump a {
+.subnav a {
   flex: 0 0 auto;
   color: #1c1917;
   text-decoration: none;
@@ -231,9 +318,19 @@ main {
   font-size: 0.9rem;
 }
 
-.modules {
+.subnav a:focus-visible {
+  outline: 2px solid #1c1917;
+  outline-offset: 2px;
+}
+
+.modules,
+.explore-modules {
   display: grid;
   gap: 1rem;
+}
+
+.explore-modules .module {
+  scroll-margin-top: 0.85rem;
 }
 
 .empty, footer p {

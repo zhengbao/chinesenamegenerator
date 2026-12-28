@@ -22,4 +22,10 @@ body {
   background: #f6f3ee;
   line-height: 1.5;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
 </style>
