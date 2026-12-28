@@ -8,6 +8,7 @@
  */
 export const moduleFlags: Record<string, boolean> = {
   'name-generator': true,
+  'name-checkup': true,
   'surname-explainer': true,
   'famous-people': true,
   'stroke-calligraphy': true,

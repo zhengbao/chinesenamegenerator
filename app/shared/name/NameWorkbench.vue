@@ -61,6 +61,7 @@ function closePicker(): void {
           :key="surname.character"
           type="button"
           class="chip"
+          :class="{ on: currentName?.surname === surname.character }"
           @click="pickSurname(surname.character)"
         >
           {{ surname.character }}
@@ -154,6 +155,12 @@ button {
   border: 1px solid #d6d3d1;
   font-size: 1.05rem;
   font-weight: 500;
+}
+
+.chip.on {
+  background: #1c1917;
+  color: #fafaf9;
+  border-color: #1c1917;
 }
 
 .chip.more {

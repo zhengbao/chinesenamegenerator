@@ -14,7 +14,22 @@ function glossFor(character: string): CharacterGloss {
   if (surnamePinyin) {
     return { character, pinyin: surnamePinyin, meaning: 'surname' }
   }
+  const extra = EXTRA_READINGS[character]
+  if (extra) return extra
   return { character, pinyin: '', meaning: '' }
+}
+
+const EXTRA_READINGS: Record<string, CharacterGloss> = {
+  二: { character: '二', pinyin: 'èr', meaning: 'two' },
+  狗: { character: '狗', pinyin: 'gǒu', meaning: 'dog' },
+  老: { character: '老', pinyin: 'lǎo', meaning: 'old' },
+  外: { character: '外', pinyin: 'wài', meaning: 'outside, foreign' },
+  瓜: { character: '瓜', pinyin: 'guā', meaning: 'melon' },
+  傻: { character: '傻', pinyin: 'shǎ', meaning: 'foolish' },
+  笨: { character: '笨', pinyin: 'bèn', meaning: 'stupid' },
+  丑: { character: '丑', pinyin: 'chǒu', meaning: 'ugly' },
+  贱: { character: '贱', pinyin: 'jiàn', meaning: 'low, cheap' },
+  死: { character: '死', pinyin: 'sǐ', meaning: 'death' },
 }
 
 /** Build a current-name record from characters the visitor typed or picked. */
