@@ -9,7 +9,16 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'en' },
       link: [
-        { rel: 'canonical', href: 'https://chinesenamegenerator.app/' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', href: '/favicon.ico' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      ],
+      meta: [
+        { property: 'og:type', content: 'website' },
+        { property: 'og:site_name', content: 'Chinese Name Generator' },
+        { property: 'og:image', content: 'https://chinesenamegenerator.app/og-image.png' },
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:image', content: 'https://chinesenamegenerator.app/og-image.png' },
       ],
     },
   },
