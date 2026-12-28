@@ -68,7 +68,8 @@ Each feature lives in its own folder under `app/features/`. Modules do not impor
 
 | Module | Folder | What it does |
 | --- | --- | --- |
-| Name generator | `app/features/name-generator/` | Local English-to-Chinese name generator. Replace this folder later if an LLM generator is added. |
+| Name generator | `app/features/name-generator/` | Local English-to-Chinese generator and a guided builder. Both modes offer several candidates and a pairing explanation. Replace this folder later if an LLM generator is added. |
+| Name checkup | `app/features/name-checkup/` | Local review of the current name, including typed names. Sensitive or offensive wording is checked first. |
 | Surname guide | `app/features/surname-explainer/` | Origin and meaning of the current surname. |
 | Famous people | `app/features/famous-people/` | A short list of well-known people with that surname. |
 | Distribution | `app/features/surname-distribution/` | 2020 official rank, the 2021 leading province, and an official population count only when one was published. |

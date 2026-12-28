@@ -4,7 +4,7 @@ import type { FeatureModule } from '../../shared/modules/types'
 const module: FeatureModule = {
   id: 'name-generator',
   title: 'Name generator',
-  summary: 'Turn an English name into a Chinese name with a local, repeatable method.',
+  summary: 'Generate Chinese names from an English name or a guided set of choices.',
   order: 10,
   alwaysVisible: true,
   component: GeneratorPanel,

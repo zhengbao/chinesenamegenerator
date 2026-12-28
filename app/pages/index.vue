@@ -10,9 +10,9 @@ const featureModules = modules.filter((mod) => mod.id !== 'name-generator')
 
 useSeoMeta({
   title: 'Chinese Name Generator',
-  description: 'Generate a Chinese name from an English name, then explore the surname, strokes, forms of address, and a business card.',
+  description: 'Generate a Chinese name from an English name or a guided builder, then check the name and explore the surname, strokes, forms of address, and a business card.',
   ogTitle: 'Chinese Name Generator',
-  ogDescription: 'Generate a Chinese name from an English name, then explore the surname, strokes, forms of address, and a business card.',
+  ogDescription: 'Generate a Chinese name from an English name or a guided builder, then check the name and explore the surname, strokes, forms of address, and a business card.',
   ogUrl: 'https://chinesenamegenerator.app/',
 })
 </script>
@@ -21,7 +21,7 @@ useSeoMeta({
   <main>
     <header class="hero">
       <h1>Chinese Name Generator</h1>
-      <p class="subtitle">Turn an English name into a Chinese name, then explore the surname behind it.</p>
+      <p class="subtitle">Turn an English name into a Chinese name, or build one from personality and meaning, then check how it reads.</p>
     </header>
 
     <section v-if="generator" class="panel">
