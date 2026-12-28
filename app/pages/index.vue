@@ -17,7 +17,8 @@ import {
 const currentName = useCurrentName()
 const modules = listModules()
 const generator = modules.find((mod) => mod.id === 'name-generator')
-const featureModules = modules.filter((mod) => mod.id !== 'name-generator')
+const popularRankings = modules.find((mod) => mod.id === 'popular-rankings')
+const featureModules = modules.filter((mod) => mod.id !== 'name-generator' && mod.id !== 'popular-rankings')
 const route = useRoute()
 const popularSurnames = listTopSurnames().slice(0, 16).map((record) => ({
   ...record,
@@ -103,6 +104,10 @@ useHead({
     </section>
 
     <NameWorkbench />
+
+    <section v-if="popularRankings" class="panel">
+      <component :is="popularRankings.component" />
+    </section>
 
     <nav v-if="currentName && featureModules.length" class="jump" aria-label="Feature modules">
       <a v-for="mod in featureModules" :key="mod.id" :href="`#${mod.id}`">{{ mod.title }}</a>

@@ -3,6 +3,7 @@ import { useCurrentName } from '../../shared/name/useCurrentName'
 import { nameFromCharacters } from '../../shared/name/manualName'
 import SectionCard from '../../shared/ui/SectionCard.vue'
 import { analyzeName } from './analyze'
+import { trackNameCheckup } from '../../shared/analytics/trackPreference'
 
 const currentName = useCurrentName()
 const strokeCounts = ref<Record<string, number>>({})
@@ -37,8 +38,17 @@ async function loadStrokes(characters: string): Promise<void> {
   strokeCounts.value = next
 }
 
-watch(() => currentName.value?.characters, (characters) => {
-  if (characters) void loadStrokes(characters)
+const lastTrackedCheckup = ref('')
+
+watch(() => currentName.value?.characters, async (characters) => {
+  if (!characters) return
+  await loadStrokes(characters)
+  if (!import.meta.client) return
+  const current = report.value
+  if (!current || currentName.value?.characters !== characters) return
+  if (lastTrackedCheckup.value === characters) return
+  lastTrackedCheckup.value = characters
+  trackNameCheckup(current.overall)
 }, { immediate: true })
 
 function applySuggestion(characters: string): void {

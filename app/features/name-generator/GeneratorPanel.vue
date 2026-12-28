@@ -11,6 +11,7 @@ import { useCurrentName } from '../../shared/name/useCurrentName'
 import { listTopSurnames } from '../../shared/surnames/lookup'
 import SurnamePickerModal from '../../shared/surnames/SurnamePickerModal.vue'
 import type { FiveElement, NameTrait } from '../../shared/name/types'
+import { trackGeneratedName, trackSurnameSelection } from '../../shared/analytics/trackPreference'
 
 type Mode = 'english' | 'guided'
 
@@ -56,9 +57,25 @@ const activePairing = computed(() => {
   return explainPairing(currentName.value, mode.value === 'guided' ? element.value : undefined)
 })
 
+function trackCurrentGeneration(candidate: GeneratedCandidate): void {
+  if (mode.value === 'guided') {
+    trackGeneratedName(candidate, {
+      mode: 'guided_builder',
+      style: style.value,
+      element: element.value,
+      personality: traits.value,
+    })
+    return
+  }
+  trackGeneratedName(candidate, { mode: 'english_name' })
+}
+
 function applyCandidates(next: GeneratedCandidate[]): void {
   candidates.value = next
-  if (next[0]) currentName.value = next[0]
+  if (next[0]) {
+    currentName.value = next[0]
+    trackCurrentGeneration(next[0])
+  }
 }
 
 function onGenerateEnglish(): void {
@@ -107,6 +124,7 @@ function onGenerateGuided(): void {
 
 function selectCandidate(candidate: GeneratedCandidate): void {
   currentName.value = candidate
+  trackCurrentGeneration(candidate)
 }
 
 function toggleTrait(id: NameTrait): void {
@@ -118,6 +136,7 @@ function toggleTrait(id: NameTrait): void {
 function pickSurname(character: string): void {
   preferredSurname.value = character
   pickerOpen.value = false
+  trackSurnameSelection(character)
   if (currentName.value) {
     const given = currentName.value.givenName || '明安'
     const match = candidates.value.find((item) => item.givenName === given)
@@ -272,7 +291,7 @@ watch(() => currentName.value?.surname, (surname) => {
             type="button"
             class="chip han"
             :class="{ on: preferredSurname === item.character }"
-            @click="preferredSurname = item.character"
+            @click="preferredSurname = item.character; trackSurnameSelection(item.character)"
           >
             {{ item.character }}
           </button>

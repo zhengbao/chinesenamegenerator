@@ -77,6 +77,7 @@ Each feature lives in its own folder under `app/features/`. Modules do not impor
 | Forms of address | `app/features/forms-of-address/` | How the person might be addressed in several situations. |
 | Self-introduction | `app/features/self-introduction/` | English introduction templates with a copy button. |
 | Business card | `app/features/business-card/` | Card templates, field checkboxes, PNG and PDF download. |
+| Community favorites | `app/features/popular-rankings/` | Live popular surnames, generated names, styles, and elements from anonymous visitor picks. |
 
 The homepage also has a shared name box, `app/shared/name/NameWorkbench.vue`, so a visitor can type or pick a Chinese name even if the generator module is off.
 
