@@ -62,6 +62,15 @@ const hasRankedItems = computed(() => {
 
 const showEmpty = computed(() => payload.value.totalGenerations === 0 && !hasRankedItems.value)
 
+const surnameScroll = ref<HTMLElement | null>(null)
+const namesScroll = ref<HTMLElement | null>(null)
+const surnameOverflow = ref(false)
+const namesOverflow = ref(false)
+const surnameAtEnd = ref(true)
+const namesAtEnd = ref(true)
+
+let resizeObserver: ResizeObserver | null = null
+
 function formatCount(count: number): string {
   return count === 1 ? '1 pick' : `${count} picks`
 }
@@ -71,6 +80,31 @@ function chipLabel(kind: 'style' | 'element', key: string): string {
   return ELEMENT_LABELS[key] || key
 }
 
+function measureScroll(el: HTMLElement | null): { overflow: boolean, atEnd: boolean } {
+  if (!el) return { overflow: false, atEnd: true }
+  const overflow = el.scrollHeight - el.clientHeight > 2
+  const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 2
+  return { overflow, atEnd }
+}
+
+function syncScrollState(): void {
+  const surnames = measureScroll(surnameScroll.value)
+  surnameOverflow.value = surnames.overflow
+  surnameAtEnd.value = surnames.atEnd
+  const names = measureScroll(namesScroll.value)
+  namesOverflow.value = names.overflow
+  namesAtEnd.value = names.atEnd
+}
+
+function bindScrollObservers(): void {
+  if (!import.meta.client) return
+  resizeObserver?.disconnect()
+  resizeObserver = new ResizeObserver(() => syncScrollState())
+  if (surnameScroll.value) resizeObserver.observe(surnameScroll.value)
+  if (namesScroll.value) resizeObserver.observe(namesScroll.value)
+  syncScrollState()
+}
+
 watch(refreshTick, async (tick, previous) => {
   if (tick === previous) return
   try {
@@ -78,6 +112,29 @@ watch(refreshTick, async (tick, previous) => {
   } catch {
     await refresh()
   }
+})
+
+watch(
+  () => [
+    payload.value.topSurnames.length,
+    payload.value.topFullNames.length,
+    payload.value.topGivenNames.length,
+    showEmpty.value,
+  ],
+  async () => {
+    if (!import.meta.client) return
+    await nextTick()
+    bindScrollObservers()
+  },
+)
+
+onMounted(() => {
+  bindScrollObservers()
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  resizeObserver = null
 })
 </script>
 
@@ -98,41 +155,69 @@ watch(refreshTick, async (tick, previous) => {
 
     <div v-else class="grid">
       <div v-if="payload.topSurnames.length" class="block">
-        <h3>Top surnames</h3>
-        <ol>
-          <li v-for="item in payload.topSurnames" :key="`surname-${item.key}`">
-            <NuxtLink v-if="item.slug" :to="`/surnames/${item.slug}`" class="row">
-              <span class="han">{{ item.key }}</span>
-              <span class="meta">{{ item.pinyin || 'Surname' }}</span>
-              <span class="count">{{ formatCount(item.count) }}</span>
-            </NuxtLink>
-            <div v-else class="row">
-              <span class="han">{{ item.key }}</span>
-              <span class="meta">{{ item.pinyin || 'Surname' }}</span>
-              <span class="count">{{ formatCount(item.count) }}</span>
-            </div>
-          </li>
-        </ol>
+        <h3 id="top-surnames-heading">Top surnames</h3>
+        <div
+          class="list-shell"
+          :class="{ overflow: surnameOverflow, 'at-end': surnameAtEnd }"
+        >
+          <div
+            ref="surnameScroll"
+            class="list-scroll"
+            tabindex="0"
+            role="region"
+            aria-labelledby="top-surnames-heading"
+            @scroll="syncScrollState"
+          >
+            <ol>
+              <li v-for="item in payload.topSurnames" :key="`surname-${item.key}`">
+                <NuxtLink v-if="item.slug" :to="`/surnames/${item.slug}`" class="row">
+                  <span class="han">{{ item.key }}</span>
+                  <span class="meta">{{ item.pinyin || 'Surname' }}</span>
+                  <span class="count">{{ formatCount(item.count) }}</span>
+                </NuxtLink>
+                <div v-else class="row">
+                  <span class="han">{{ item.key }}</span>
+                  <span class="meta">{{ item.pinyin || 'Surname' }}</span>
+                  <span class="count">{{ formatCount(item.count) }}</span>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
       </div>
 
       <div v-if="payload.topFullNames.length || payload.topGivenNames.length" class="block">
-        <h3>Top generated names</h3>
-        <ol v-if="payload.topFullNames.length">
-          <li v-for="item in payload.topFullNames" :key="`full-${item.key}`">
-            <div class="row">
-              <span class="han">{{ item.key }}</span>
-              <span class="meta">{{ item.pinyin || 'Given name pairing' }}</span>
-              <span class="count">{{ formatCount(item.count) }}</span>
-            </div>
-          </li>
-        </ol>
-        <ul v-if="payload.topGivenNames.length" class="given">
-          <li v-for="item in payload.topGivenNames" :key="`given-${item.key}`">
-            <span class="han">{{ item.key }}</span>
-            <span class="meta">{{ item.pinyin || 'Given name' }}</span>
-            <span class="count">{{ formatCount(item.count) }}</span>
-          </li>
-        </ul>
+        <h3 id="top-names-heading">Top generated names</h3>
+        <div
+          class="list-shell"
+          :class="{ overflow: namesOverflow, 'at-end': namesAtEnd }"
+        >
+          <div
+            ref="namesScroll"
+            class="list-scroll"
+            tabindex="0"
+            role="region"
+            aria-labelledby="top-names-heading"
+            @scroll="syncScrollState"
+          >
+            <ol v-if="payload.topFullNames.length">
+              <li v-for="item in payload.topFullNames" :key="`full-${item.key}`">
+                <div class="row">
+                  <span class="han">{{ item.key }}</span>
+                  <span class="meta">{{ item.pinyin || 'Given name pairing' }}</span>
+                  <span class="count">{{ formatCount(item.count) }}</span>
+                </div>
+              </li>
+            </ol>
+            <ul v-if="payload.topGivenNames.length" class="given">
+              <li v-for="item in payload.topGivenNames" :key="`given-${item.key}`">
+                <span class="han">{{ item.key }}</span>
+                <span class="meta">{{ item.pinyin || 'Given name' }}</span>
+                <span class="count">{{ formatCount(item.count) }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -195,6 +280,49 @@ h3 {
   font-size: 1rem;
 }
 
+.list-shell {
+  position: relative;
+}
+
+.list-scroll {
+  max-height: 16rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.2rem;
+  scrollbar-width: thin;
+  scrollbar-color: #d6d3d1 transparent;
+}
+
+.list-scroll:focus-visible {
+  outline: 2px solid #1c1917;
+  outline-offset: 2px;
+  border-radius: 0.75rem;
+}
+
+.list-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.list-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.list-scroll::-webkit-scrollbar-thumb {
+  background: #d6d3d1;
+  border-radius: 999px;
+}
+
+.list-shell.overflow:not(.at-end)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0.45rem;
+  bottom: 0;
+  height: 2.4rem;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff 88%);
+}
+
 ol, .given {
   list-style: none;
   margin: 0;
@@ -249,5 +377,9 @@ ol, .given {
 
 @media (min-width: 40rem) {
   .grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 40rem) {
+  .list-scroll { max-height: 16rem; }
 }
 </style>
