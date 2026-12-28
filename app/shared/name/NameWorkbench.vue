@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { nameFromCharacters } from './manualName'
-import { listSurnameRecords } from '../surnames/lookup'
+import { listTopSurnames } from '../surnames/lookup'
+import SurnamePickerModal from '../surnames/SurnamePickerModal.vue'
 import { useCurrentName } from './useCurrentName'
 import { moduleEnabled } from '../modules/flags'
 
 const currentName = useCurrentName()
 const typed = ref('')
 const error = ref('')
-const surnames = listSurnameRecords().slice(0, 24)
+const surnames = listTopSurnames().slice(0, 24)
+const pickerOpen = ref(false)
 const generatorOn = moduleEnabled('name-generator')
 
 function applyTyped(): void {
@@ -24,6 +26,14 @@ function pickSurname(character: string): void {
   const given = currentName.value?.givenName || '明安'
   const next = nameFromCharacters(character + given, '')
   if (next) currentName.value = next
+}
+
+function openPicker(): void {
+  pickerOpen.value = true
+}
+
+function closePicker(): void {
+  pickerOpen.value = false
 }
 </script>
 
@@ -55,7 +65,21 @@ function pickSurname(character: string): void {
         >
           {{ surname.character }}
         </button>
+        <button
+          type="button"
+          class="chip more"
+          aria-haspopup="dialog"
+          :aria-expanded="pickerOpen"
+          @click="openPicker"
+        >
+          More
+        </button>
       </div>
+      <SurnamePickerModal
+        :open="pickerOpen"
+        @close="closePicker"
+        @pick="pickSurname"
+      />
       <p v-if="!generatorOn" class="hint">The English-name generator is turned off. Type or pick a Chinese name to continue.</p>
     </div>
 
@@ -130,6 +154,13 @@ button {
   border: 1px solid #d6d3d1;
   font-size: 1.05rem;
   font-weight: 500;
+}
+
+.chip.more {
+  min-width: 4.5rem;
+  padding: 0 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 650;
 }
 
 .result {

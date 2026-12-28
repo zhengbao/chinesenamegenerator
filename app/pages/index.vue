@@ -44,7 +44,8 @@ useSeoMeta({
 
     <footer>
       <p>
-        Surname rankings use the 2013 Fuxi Institution table reported by Wikipedia.
+        Surname rankings use the Ministry of Public Security 2020 National Name Report.
+        Leading provinces come from the 2021 National Name Report.
         Stroke data comes from Make Me a Hanzi. Font and data licenses are listed in the project README.
       </p>
     </footer>

@@ -21,7 +21,7 @@ const record = computed(() => lookupSurname(currentName.value?.surname || ''))
       <p>{{ record.meaningNote }}</p>
       <h3>Origin</h3>
       <p>{{ record.origin }}</p>
-      <p class="source">Source note: traditional surname histories, summarized in English for this site. See the data sources page in the repository for the ranking table.</p>
+      <p class="source">Source note: traditional surname histories, summarized in English for this site. Ranking and distribution figures come from the official National Name Reports listed in the repository.</p>
     </div>
     <p v-else class="fallback">
       No curated origin note is stored for the surname {{ currentName?.surname }}.
