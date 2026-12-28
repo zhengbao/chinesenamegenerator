@@ -1,4 +1,5 @@
 import { lookupGivenCharacter, SURNAME_PINYIN } from '../../shared/name/lexicon'
+import { fallbackPinyin } from '../../shared/name/pinyinFallback'
 import { lookupSurname } from '../../shared/surnames/lookup'
 import { stripPinyinTone, toneFromPinyin } from '../../shared/name/phonetics'
 
@@ -27,7 +28,7 @@ export function readingFor(character: string): string {
   const surname = lookupSurname(character)
   if (surname) return surname.pinyin
   if (SURNAME_PINYIN[character]) return SURNAME_PINYIN[character]
-  return EXTRA_READINGS[character] || ''
+  return EXTRA_READINGS[character] || fallbackPinyin(character) || ''
 }
 
 export function plainReading(character: string): string {

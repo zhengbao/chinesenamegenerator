@@ -3,6 +3,7 @@ import { lookupGivenCharacter } from '../../shared/name/lexicon'
 import { findSensitiveHits, type CheckSeverity } from './sensitive'
 import { isKnownChineseSurname, isTopSurname, looksJapanese, similarSurnames } from './surnames'
 import { plainName, toneOf } from './readings'
+import { findPhoneticHits, pronunciationDifficulty } from './phonetic'
 
 export interface NameSuggestion {
   label: string
@@ -190,6 +191,48 @@ function naturalnessCard(name: ChineseName): CheckCard {
   }
 }
 
+function phoneticCard(name: ChineseName): CheckCard {
+  const hits = findPhoneticHits(name)
+  const avoidHits = hits.filter((hit) => hit.severity === 'avoid')
+  const cautionHits = hits.filter((hit) => hit.severity === 'caution')
+  if (avoidHits.length) {
+    return {
+      id: 'phonetic',
+      title: 'English-ear pronunciation and cross-language check',
+      severity: 'avoid',
+      explanation: [...avoidHits, ...cautionHits].map((hit) => `${hit.title}. ${hit.explanation}`).join(' '),
+      suggestions: suggestionsFrom([...new Set(avoidHits.flatMap((hit) => hit.replacements))].slice(0, 4)),
+    }
+  }
+  if (cautionHits.length) {
+    return {
+      id: 'phonetic',
+      title: 'English-ear pronunciation and cross-language check',
+      severity: 'caution',
+      explanation: cautionHits.map((hit) => hit.explanation).join(' '),
+      suggestions: [],
+    }
+  }
+  return {
+    id: 'phonetic',
+    title: 'English-ear pronunciation and cross-language check',
+    severity: 'pass',
+    explanation: 'No high-risk English sound-alike was found in adjacent syllables, and no commonly misread Latin surname spelling stood out.',
+    suggestions: [],
+  }
+}
+
+function pronunciationCard(name: ChineseName): CheckCard {
+  const result = pronunciationDifficulty(name)
+  return {
+    id: 'pronunciation',
+    title: 'Pronunciation difficulty for English speakers',
+    severity: result.severity,
+    explanation: result.explanation,
+    suggestions: [],
+  }
+}
+
 function vibeCard(name: ChineseName): CheckCard {
   const given = name.givenName
   const dated = DATED_GIVEN.find((item) => given.includes(item) || name.characters.includes(item))
@@ -227,6 +270,8 @@ function vibeCard(name: ChineseName): CheckCard {
 export function analyzeName(name: ChineseName, strokeCounts: Record<string, number> = {}): CheckupReport {
   const cards = [
     sensitiveCard(name),
+    phoneticCard(name),
+    pronunciationCard(name),
     surnameCard(name),
     homophoneCard(name),
     naturalnessCard(name),
@@ -245,8 +290,7 @@ export function analyzeName(name: ChineseName, strokeCounts: Record<string, numb
     }
   }
 
-  const sensitive = cards[0]
-  const overall: CheckSeverity = sensitive.severity === 'avoid'
+  const overall: CheckSeverity = cards.some((card) => card.severity === 'avoid')
     ? 'avoid'
     : cards.some((card) => card.severity !== 'pass')
       ? 'caution'

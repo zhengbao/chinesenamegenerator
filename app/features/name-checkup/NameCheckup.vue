@@ -56,7 +56,7 @@ function badgeLabel(severity: string): string {
 <template>
   <SectionCard
     title="Name checkup"
-    summary="A local review of the current Chinese name, including typed names from elsewhere."
+    summary="A local review of the current Chinese name, including typed names and English-ear pronunciation traps."
   >
     <div v-if="report" class="stack">
       <p class="verdict" :class="report.overall">{{ report.verdict }}</p>
@@ -64,7 +64,7 @@ function badgeLabel(severity: string): string {
         v-for="card in report.cards"
         :key="card.id"
         class="check"
-        :class="[card.severity, { priority: card.id === 'sensitive' }]"
+        :class="[card.severity, { priority: card.id === 'sensitive' || card.id === 'phonetic' }]"
       >
         <header>
           <h3>{{ card.title }}</h3>

@@ -1,6 +1,7 @@
 import type { CharacterGloss, ChineseName } from './types'
 import { splitChineseName } from './parseName'
 import { GIVEN_CHARACTERS, SURNAME_PINYIN } from './lexicon'
+import { fallbackPinyin } from './pinyinFallback'
 import { lookupSurname } from '../surnames/lookup'
 
 function glossFor(character: string): CharacterGloss {
@@ -16,6 +17,8 @@ function glossFor(character: string): CharacterGloss {
   }
   const extra = EXTRA_READINGS[character]
   if (extra) return extra
+  const fallback = fallbackPinyin(character)
+  if (fallback) return { character, pinyin: fallback, meaning: '' }
   return { character, pinyin: '', meaning: '' }
 }
 

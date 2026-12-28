@@ -1,2 +1,5 @@
 User-Agent: *
+Allow: /
 Disallow:
+
+Sitemap: https://chinesenamegenerator.app/sitemap.xml

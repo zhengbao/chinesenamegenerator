@@ -4,7 +4,7 @@ import type { FeatureModule } from '../../shared/modules/types'
 const module: FeatureModule = {
   id: 'name-checkup',
   title: 'Name checkup',
-  summary: 'Local review of sensitive wording, surname authenticity, sound, and vibe.',
+  summary: 'Local review of sensitive wording, English-ear pronunciation, surname authenticity, sound, and vibe.',
   order: 15,
   component: NameCheckup,
 }

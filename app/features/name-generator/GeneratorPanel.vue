@@ -29,7 +29,7 @@ const traits = ref<NameTrait[]>([])
 const element = ref<FiveElement | 'any'>('any')
 const style = ref<GuidedOptions['style']>('modern')
 const keyword = ref('')
-const preferredSurname = ref('auto')
+const preferredSurname = ref(currentName.value?.surname || 'auto')
 
 const traitOptions: Array<{ id: NameTrait, label: string }> = [
   { id: 'calm', label: 'Calm 沉稳' },
