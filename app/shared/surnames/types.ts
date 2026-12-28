@@ -11,10 +11,10 @@ export interface SurnameRecord {
   literalMeaning: string
   origin: string
   meaningNote: string
-  rank2013: number
-  sharePercent: number
-  populationThousands: number
-  provinceWithMost: string
+  rank2020: number | null
+  populationMillions: number | null
+  populationYear: number | null
+  provinceWithMost: string | null
   distributionNote: string
   famousPeople: FamousPerson[]
   sources: string[]

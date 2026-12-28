@@ -71,7 +71,7 @@ Each feature lives in its own folder under `app/features/`. Modules do not impor
 | Name generator | `app/features/name-generator/` | Local English-to-Chinese name generator. Replace this folder later if an LLM generator is added. |
 | Surname guide | `app/features/surname-explainer/` | Origin and meaning of the current surname. |
 | Famous people | `app/features/famous-people/` | A short list of well-known people with that surname. |
-| Distribution | `app/features/surname-distribution/` | 2013 rank, population share, and the province with the most bearers. |
+| Distribution | `app/features/surname-distribution/` | 2020 official rank, the 2021 leading province, and an official population count only when one was published. |
 | Strokes and calligraphy | `app/features/stroke-calligraphy/` | Stroke-order animation and regular, running, clerical, seal, and cursive styles. |
 | Forms of address | `app/features/forms-of-address/` | How the person might be addressed in several situations. |
 | Self-introduction | `app/features/self-introduction/` | English introduction templates with a copy button. |
@@ -92,6 +92,6 @@ The registry loads modules with `import.meta.glob('../../features/*/module.ts')`
 
 ### Data and fallbacks
 
-Curated notes cover the 100 surnames in the 2013 Fuxi ranking reported by Wikipedia. If a visitor enters a surname outside that set, the surname, famous-people, and distribution modules show a fallback and do not invent facts. Sources are listed in `data/SOURCES.md`. Font and stroke-data licenses are in `public/licenses/`.
+Curated notes cover the 100 surnames in the official 2020 National Name Report from the Ministry of Public Security. The homepage shows the most common surnames as quick picks and a More button that opens the full top-100 list. If a visitor enters a surname outside that set, the surname, famous-people, and distribution modules show a fallback and do not invent facts. Sources are listed in `data/SOURCES.md`. Font and stroke-data licenses are in `public/licenses/`.
 
 Calligraphy fonts and stroke shards are served from this site. The page does not call a third-party font or stroke API at runtime.

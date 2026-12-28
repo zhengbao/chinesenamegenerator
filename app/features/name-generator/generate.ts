@@ -1,9 +1,9 @@
 import type { CharacterGloss, ChineseName } from '../../shared/name/types'
 import { splitChineseName } from '../../shared/name/parseName'
 import { GIVEN_CHARACTERS, SURNAME_BY_ROMANIZATION, SURNAME_PINYIN } from '../../shared/name/lexicon'
-import { listSurnameRecords } from '../../shared/surnames/lookup'
+import { listTopSurnames } from '../../shared/surnames/lookup'
 
-const COMMON_SURNAMES = listSurnameRecords().map((record) => record.character)
+const COMMON_SURNAMES = listTopSurnames().map((record) => record.character)
 
 function hashString(input: string): number {
   let hash = 2166136261
