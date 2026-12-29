@@ -144,7 +144,7 @@ onBeforeUnmount(() => {
       <h2 id="community-favorites-title">Community Favorites — Popular Surnames & Names</h2>
       <p class="summary">
         Anonymous visitor picks from this site. Counts update as people generate names.
-        No personal details are stored.
+        These rankings store no personal details.
       </p>
     </header>
 

@@ -15,6 +15,12 @@
       "database_id": "7b08d7ed-c7e2-4760-886f-4d64c83d8986"
     }
   ],
+  // Recipient comes from the FEEDBACK_EMAIL_TO secret, not from this binding.
+  "send_email": [
+    {
+      "name": "FEEDBACK_EMAIL"
+    }
+  ],
   // Branch builds run `npx wrangler preview`, which requires this block.
   // An empty block keeps Preview settings the same as production.
   // Production deploys still use `npx wrangler deploy`.

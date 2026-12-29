@@ -8,6 +8,7 @@
     "generate": "nuxt generate",
     "preview": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
+    "test": "node --experimental-strip-types --test shared/feedback/validate.test.ts server/utils/feedbackRateLimit.test.ts server/utils/feedbackDeliver.test.ts app/features/business-card/cardModel.test.ts",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
