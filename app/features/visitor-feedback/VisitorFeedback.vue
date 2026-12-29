@@ -181,18 +181,17 @@ async function submit(): Promise<void> {
               </label>
 
               <div class="honeypot" aria-hidden="true">
-                <label>
-                  Website
-                  <input v-model="honeypot" type="text" :name="FEEDBACK_HONEYPOT_FIELD" tabindex="-1" autocomplete="off">
-                </label>
+                <input
+                  v-model="honeypot"
+                  type="text"
+                  :name="FEEDBACK_HONEYPOT_FIELD"
+                  tabindex="-1"
+                  autocomplete="off"
+                >
               </div>
 
               <p class="hint">Add feedback text or a screenshot. Contact info alone is not enough.</p>
               <p v-if="error" class="error" role="alert">{{ error }}</p>
-
-              <button type="submit" class="submit" :disabled="sending">
-                {{ sending ? 'Sending…' : 'Send' }}
-              </button>
             </div>
 
             <aside class="notice">
@@ -205,6 +204,10 @@ async function submit(): Promise<void> {
                 Submissions are stored in Notion, a third-party tool, and emailed to the site owner.
               </p>
             </aside>
+
+            <button type="submit" class="submit" :disabled="sending">
+              {{ sending ? 'Sending…' : 'Send' }}
+            </button>
           </div>
         </template>
       </form>
@@ -293,7 +296,7 @@ em {
   color: #78716c;
 }
 
-textarea, input[type="text"], input[type="file"] {
+textarea, input[type="text"], input[type="file"], .honeypot input {
   font: inherit;
   font-weight: 400;
   width: 100%;
@@ -325,6 +328,7 @@ small, .hint, .notice p, .success {
   background: #1c1917;
   color: #fafaf9;
   font-weight: 650;
+  grid-column: 1;
 }
 
 .submit:disabled { opacity: 0.65; cursor: wait; }
@@ -344,5 +348,9 @@ small, .hint, .notice p, .success {
     grid-template-columns: 1.3fr 0.9fr;
     align-items: start;
   }
+
+  .fields { grid-column: 1; grid-row: 1; }
+  .notice { grid-column: 2; grid-row: 1 / span 2; }
+  .submit { grid-column: 1; grid-row: 2; }
 }
 </style>

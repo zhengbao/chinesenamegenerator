@@ -1,7 +1,7 @@
 import {
   FEEDBACK_HONEYPOT_FIELD,
+  FEEDBACK_MAX_BODY_BYTES,
   FEEDBACK_SCREENSHOT_MAX_BYTES,
-  FEEDBACK_VISITOR_COOKIE,
 } from '../../shared/feedback/limits.ts'
 import {
   buildFeedbackSourceUrl,
@@ -11,9 +11,19 @@ import {
   validateScreenshotMeta,
 } from '../../shared/feedback/validate.ts'
 import { SITE_URL } from '../../app/shared/seo/site.ts'
+import {
+  contentLengthExceedsLimit,
+  parseMultipartForm,
+  readRequestBodyWithCap,
+} from '../utils/feedbackBody.ts'
 import { deliverFeedback } from '../utils/feedbackDeliver.ts'
 import { getFeedbackEnv } from '../utils/feedbackEnv.ts'
-import { consumeFeedbackRateLimit, hashRateLimitKey } from '../utils/feedbackRateLimit.ts'
+import {
+  clientIpFromHeaders,
+  consumeFeedbackRateLimit,
+  hmacRateLimitKey,
+  rateLimitHmacMaterial,
+} from '../utils/feedbackRateLimit.ts'
 
 function requestOrigin(event: Parameters<typeof getRequestURL>[0]): string {
   const url = getRequestURL(event)
@@ -23,10 +33,9 @@ function requestOrigin(event: Parameters<typeof getRequestURL>[0]): string {
   return SITE_URL
 }
 
-function fieldValue(parts: Array<{ name?: string, data: Uint8Array, filename?: string, type?: string }>, name: string): string {
-  const part = parts.find((item) => item.name === name && !item.filename)
-  if (!part) return ''
-  return new TextDecoder().decode(part.data)
+function formText(form: FormData, name: string): string {
+  const value = form.get(name)
+  return typeof value === 'string' ? value : ''
 }
 
 export default defineEventHandler(async (event) => {
@@ -35,25 +44,42 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 415, statusMessage: 'Send feedback as multipart form data.' })
   }
 
-  const parts = await readMultipartFormData(event)
-  if (!parts) {
+  if (contentLengthExceedsLimit(getHeader(event, 'content-length'))) {
+    throw createError({ statusCode: 413, statusMessage: 'The feedback request is too large.' })
+  }
+
+  const request = toWebRequest(event)
+  let body: Uint8Array
+  try {
+    body = await readRequestBodyWithCap(request, FEEDBACK_MAX_BODY_BYTES)
+  } catch (error) {
+    if (error && typeof error === 'object' && 'statusCode' in error && error.statusCode === 413) {
+      throw createError({ statusCode: 413, statusMessage: 'The feedback request is too large.' })
+    }
+    throw error
+  }
+
+  let form: FormData
+  try {
+    form = await parseMultipartForm(body, contentType)
+  } catch {
     throw createError({ statusCode: 400, statusMessage: 'Could not read the feedback form.' })
   }
 
-  const honeypot = fieldValue(parts, FEEDBACK_HONEYPOT_FIELD).trim()
+  const honeypot = formText(form, FEEDBACK_HONEYPOT_FIELD).trim()
   if (honeypot) {
     return { ok: true }
   }
 
-  const text = normalizeFeedbackText(fieldValue(parts, 'text'))
-  const contact = normalizeFeedbackText(fieldValue(parts, 'contact'))
-  const pagePath = fieldValue(parts, 'pagePath')
-  const filePart = parts.find((item) => item.name === 'screenshot' && item.filename)
+  const text = normalizeFeedbackText(formText(form, 'text'))
+  const contact = normalizeFeedbackText(formText(form, 'contact'))
+  const pagePath = formText(form, 'pagePath')
+  const fileValue = form.get('screenshot')
 
   let screenshot: { bytes: Uint8Array, type: 'image/png' | 'image/jpeg' | 'image/webp' } | undefined
-  if (filePart) {
-    const bytes = new Uint8Array(filePart.data)
-    const metaIssue = validateScreenshotMeta(bytes.byteLength, filePart.type)
+  if (fileValue instanceof File && fileValue.size > 0) {
+    const bytes = new Uint8Array(await fileValue.arrayBuffer())
+    const metaIssue = validateScreenshotMeta(bytes.byteLength, fileValue.type)
     if (metaIssue) {
       throw createError({ statusCode: 400, statusMessage: metaIssue.message })
     }
@@ -73,21 +99,11 @@ export default defineEventHandler(async (event) => {
   }
 
   const env = getFeedbackEnv(event)
-  let visitorId = getCookie(event, FEEDBACK_VISITOR_COOKIE)
-  if (!visitorId || !/^[a-f0-9-]{36}$/i.test(visitorId)) {
-    visitorId = crypto.randomUUID()
-    setCookie(event, FEEDBACK_VISITOR_COOKIE, visitorId, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: !['localhost', '127.0.0.1'].includes(getRequestURL(event).hostname),
-      path: '/',
-      maxAge: 60 * 60 * 24 * 365,
-    })
-  }
-
-  const ip = getHeader(event, 'cf-connecting-ip') || getHeader(event, 'x-forwarded-for')?.split(',')[0]?.trim() || ''
-  const day = new Date().toISOString().slice(0, 10)
-  const visitorKey = await hashRateLimitKey(`${visitorId}|${ip}|${day}`)
+  const ip = clientIpFromHeaders({
+    cfConnectingIp: getHeader(event, 'cf-connecting-ip'),
+    hostname: getRequestURL(event).hostname,
+  })
+  const visitorKey = await hmacRateLimitKey(ip, rateLimitHmacMaterial(env))
 
   const rate = await consumeFeedbackRateLimit({
     db: env.STATS_DB,

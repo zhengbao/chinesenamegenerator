@@ -80,7 +80,7 @@ Do not add these names to `secrets.required`. Deploy must keep working before th
 
 Cloudflare Email Sending: onboard `chinesenamegenerator.app` for Email Sending, then add and verify the owner inbox as a destination address. On Workers Free, sending is limited to verified destination addresses. Email Routing is not required for this outbound notification. The Worker sends from `feedback@chinesenamegenerator.app` through the `FEEDBACK_EMAIL` binding. Do not put the recipient address in the binding.
 
-The Notion integration needs Insert content and Update content, and the feedback database must be shared with that integration.
+The Notion integration needs **Insert content** and **Update content**, and the feedback database must be shared with that integration. Creating a page needs Insert content. Creating and sending a file upload needs Insert content or Update content. Attaching the upload to the `截图` files property needs Update content. Read content is not required for this write-only flow.
 
 Rate-limit counters live in the existing D1 database. The Worker creates `feedback_rate_limits` on first use, so a manual migration is optional. The SQL is in `migrations/0002_feedback_rate_limits.sql`.
 

@@ -69,7 +69,7 @@ export function buildFeedbackEmail(input: FeedbackEmailInput): {
   `.trim()
 
   return {
-    subject: '网站访客反馈',
+    subject: 'Chinese Name Generator 访客反馈',
     text,
     html,
     replyTo: isValidEmail(input.contact) ? input.contact : undefined,
@@ -81,20 +81,21 @@ export async function sendFeedbackEmail(
   input: FeedbackEmailInput,
 ): Promise<void> {
   const message = buildFeedbackEmail(input)
-  await binding.send({
+  const payload: Parameters<FeedbackEmailBinding['send']>[0] = {
     to: input.to,
     from: FEEDBACK_EMAIL_FROM,
     subject: message.subject,
     text: message.text,
     html: message.html,
-    replyTo: message.replyTo,
-    attachments: input.screenshot
-      ? [{
-          content: input.screenshot.bytes,
-          filename: input.screenshot.filename,
-          type: input.screenshot.type,
-          disposition: 'attachment',
-        }]
-      : undefined,
-  })
+  }
+  if (message.replyTo) payload.replyTo = message.replyTo
+  if (input.screenshot) {
+    payload.attachments = [{
+      content: input.screenshot.bytes,
+      filename: input.screenshot.filename,
+      type: input.screenshot.type,
+      disposition: 'attachment',
+    }]
+  }
+  await binding.send(payload)
 }

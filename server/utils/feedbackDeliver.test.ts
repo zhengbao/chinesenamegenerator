@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { buildFeedbackEmail } from './feedbackEmail.ts'
+import { buildFeedbackEmail, sendFeedbackEmail } from './feedbackEmail.ts'
 import { deliverFeedback } from './feedbackDeliver.ts'
 import type { FeedbackEmailBinding, FeedbackEnv } from './feedbackEnv.ts'
 
@@ -83,10 +83,11 @@ describe('deliverFeedback', () => {
     assert.equal(result.accepted, true)
     assert.equal(result.notion, 'failed')
     assert.equal(result.email, 'ok')
-    const message = sent[0] as { text: string, html: string, replyTo?: string }
+    const message = sent[0] as { text: string, html: string, replyTo?: string, subject: string }
     assert.match(message.text, /Notion 同步失败/)
     assert.match(message.html, /Notion 同步失败/)
     assert.equal(message.replyTo, 'visitor@example.com')
+    assert.match(message.subject, /Chinese Name Generator/)
   })
 
   it('rejects when neither channel is configured or both fail', async () => {
@@ -125,5 +126,20 @@ describe('buildFeedbackEmail', () => {
       notionFailed: false,
     })
     assert.equal(withHandle.replyTo, undefined)
+    assert.match(withEmail.subject, /Chinese Name Generator/)
+  })
+
+  it('omits replyTo and attachments when they are not needed', async () => {
+    const sent: unknown[] = []
+    await sendFeedbackEmail(emailBinding({ sent }), {
+      to: 'owner@example.com',
+      text: 'Hello',
+      contact: '@handle',
+      sourceUrl: 'https://chinesenamegenerator.app/',
+      notionFailed: false,
+    })
+    const message = sent[0] as Record<string, unknown>
+    assert.equal('replyTo' in message, false)
+    assert.equal('attachments' in message, false)
   })
 })

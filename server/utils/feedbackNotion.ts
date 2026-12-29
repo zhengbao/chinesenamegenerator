@@ -51,14 +51,18 @@ async function uploadScreenshot(
   token: string,
   screenshot: NonNullable<NotionFeedbackInput['screenshot']>,
 ): Promise<string> {
+  const filename = `screenshot.${screenshotExtension(screenshot.type)}`
   const created = await notionJson<{ id?: string }>(fetcher, token, `${NOTION_API}/file_uploads`, {
     method: 'POST',
     headers: notionHeaders(token),
-    body: JSON.stringify({}),
+    body: JSON.stringify({
+      mode: 'single_part',
+      filename,
+      content_type: screenshot.type,
+    }),
   })
   if (!created.id) throw new Error('notion_upload_missing_id')
 
-  const filename = `screenshot.${screenshotExtension(screenshot.type)}`
   const form = new FormData()
   form.append('file', new Blob([screenshot.bytes], { type: screenshot.type }), filename)
 
@@ -116,7 +120,7 @@ export async function createNotionFeedbackPage(
     method: 'POST',
     headers: notionHeaders(input.token),
     body: JSON.stringify({
-      parent: { data_source_id: input.dataSourceId },
+      parent: { type: 'data_source_id', data_source_id: input.dataSourceId },
       properties,
     }),
   })
