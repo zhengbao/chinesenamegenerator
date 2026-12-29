@@ -62,6 +62,28 @@ Do not change the build command to `nuxt generate`. That drops the server runtim
 
 When that route is added, put the LLM API key in **Settings → Variables and Secrets** as a runtime secret. Do not commit it, and do not put it only in build variables: those are not available to the Worker at request time.
 
+## Visitor feedback
+
+The site footer has a **Send feedback** control. Visitors can send optional text, one PNG/JPEG/WebP screenshot up to 5 MB, and optional contact info. A submission needs text or a screenshot.
+
+Feedback is stored in Notion and emailed to the site owner. Those destinations are optional at deploy time: leave the secrets unset and the rest of the site still builds and deploys. Until at least one destination is configured, the form returns an error instead of pretending the note was saved.
+
+Set these Worker **runtime secrets** (not build variables, and not `wrangler.jsonc` vars):
+
+| Secret | Purpose |
+| --- | --- |
+| `NOTION_TOKEN` | Notion integration token |
+| `NOTION_FEEDBACK_DATA_SOURCE_ID` | Target Notion data source |
+| `FEEDBACK_EMAIL_TO` | Verified destination address that receives notifications |
+
+Do not add these names to `secrets.required`. Deploy must keep working before they exist.
+
+Cloudflare Email Sending: onboard `chinesenamegenerator.app` for Email Sending, then add and verify the owner inbox as a destination address. On Workers Free, sending is limited to verified destination addresses. Email Routing is not required for this outbound notification. The Worker sends from `feedback@chinesenamegenerator.app` through the `FEEDBACK_EMAIL` binding. Do not put the recipient address in the binding.
+
+The Notion integration needs **Insert content** and **Update content**, and the feedback database must be shared with that integration. Creating a page needs Insert content. Creating and sending a file upload needs Insert content or Update content. Attaching the upload to the `截图` files property needs Update content. Read content is not required for this write-only flow.
+
+Rate-limit counters live in the existing D1 database. The Worker creates `feedback_rate_limits` on first use, so a manual migration is optional. The SQL is in `migrations/0002_feedback_rate_limits.sql`.
+
 ## Feature modules
 
 Each feature lives in its own folder under `app/features/`. Modules do not import one another. Shared code is limited to the current name, surname lookup data, and small UI pieces under `app/shared/`.
